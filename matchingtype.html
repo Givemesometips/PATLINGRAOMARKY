@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Memory Matching Game</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap');
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: #1e1e2f;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px 60px;
+      overflow-x: hidden;
+    }
+    /* Ensure game content is above bubbles */
+    body > *:not(#background-bubbles) {
+      position: relative;
+      z-index: 1;
+    }
+    #background-bubbles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .bubble {
+      position: absolute;
+      bottom: -100px;
+      border-radius: 50%;
+      opacity: 0.3;
+      animation-name: rise;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+    @keyframes rise {
+      0% {
+        transform: translateY(0) scale(1);
+        opacity: 0.3;
+      }
+      100% {
+        transform: translateY(-110vh) scale(1.2);
+        opacity: 0;
+      }
+    }
+
+    h1 {
+      font-weight: 600;
+      font-size: 2.5rem;
+      margin-bottom: 15px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #82e9de;
+      text-shadow: 0 0 8px #1de9b6;
+    }
+    #message {
+      font-size: 1.25rem;
+      margin-bottom: 5px;
+      min-height: 1.5em;
+      color: #a0fff9;
+      text-shadow: 0 0 6px #00ffc8;
+    }
+    #timer {
+      font-size: 1.1rem;
+      margin-bottom: 30px;
+      color: #82e9de;
+      text-shadow: 0 0 6px #00bcd4;
+      min-height: 1.2em;
+    }
+    #game-board {
+      display: grid;
+      grid-template-columns: repeat(4, 110px);
+      grid-gap: 18px;
+      justify-content: center;
+      margin-bottom: 40px;
+      perspective: 800px;
+    }
+    .card {
+      width: 110px;
+      height: 110px;
+      border-radius: 15px;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+      box-shadow:
+        0 6px 15px rgba(0, 255, 204, 0.3),
+        inset 0 0 10px rgba(0, 255, 204, 0.2);
+      background: linear-gradient(145deg, #292a44, #1a1a2e);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card:hover:not(.flipped) {
+      box-shadow:
+        0 10px 25px rgba(0, 255, 204, 0.6),
+        inset 0 0 15px rgba(0, 255, 204, 0.3);
+      transform: translateY(-6px);
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-style: preserve-3d;
+      box-shadow: 0 0 10px rgba(0, 255, 204, 0.1);
+    }
+    .card.flipped .card-inner {
+      transform: rotateY(180deg);
+      cursor: default;
+      box-shadow:
+        0 0 15px #00fff2,
+        inset 0 0 25px #00fff2;
+    }
+    .card-front, .card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 15px;
+      backface-visibility: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      font-size: 54px;
+      box-shadow: 0 3px 7px rgba(0, 0, 0, 0.4);
+    }
+    .card-front {
+      background: #00ffc8;
+      color: #021f24;
+      font-weight: 700;
+      transform: rotateY(180deg);
+      text-shadow: 0 0 5px #01d7c4;
+    }
+    .card-back {
+      background: #292a44;
+      color: #82e9de;
+      font-weight: 600;
+      font-size: 36px;
+      text-shadow: 0 0 4px #00fff2;
+    }
+    button#restartBtn {
+      background: #00ffc8;
+      border: none;
+      border-radius: 30px;
+      padding: 14px 36px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #021f24;
+      cursor: pointer;
+      box-shadow: 0 0 20px #00fff2;
+      transition: background 0.3s ease, box-shadow 0.3s ease;
+      user-select: none;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+    button#restartBtn:hover {
+      background: #00e3bb;
+      box-shadow: 0 0 30px #00fff2;
+      transform: scale(1.05);
+    }
+    @media (max-width: 480px) {
+      #game-board {
+        grid-template-columns: repeat(2, 110px);
+        grid-gap: 15px;
+      }
+      .card {
+        width: 100px;
+        height: 100px;
+      }
+      .card-front, .card-back {
+        font-size: 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="background-bubbles"></div>
+  <h1>Memory Matching Game</h1>
+  <div id="message">Find all matching pairs!</div>
+  <div id="timer">Time: 0s</div>
+  <div id="game-board"></div>
+  <button id="restartBtn">Restart Game</button>
+
+  <script>
+    const cardsSymbols = ['🍎', '🍌', '🍇', '🍉', '🍓', '🥝', '🍒', '🍍'];
+    let deck = [...cardsSymbols, ...cardsSymbols];
+
+    let firstCard = null;
+    let secondCard = null;
+    let lockBoard = true; // lock during preview initially
+    let matches = 0;
+    const totalMatches = cardsSymbols.length;
+
+    const board = document.getElementById('game-board');
+    const message = document.getElementById('message');
+    const timerDisplay = document.getElementById('timer');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let timer = null;
+    let secondsElapsed = 0;
+
+    function shuffle(array) {
+      for (let i = array.length -1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+      return array;
+    }
+
+    function createCard(symbol, index) {
+      const card = document.createElement('div');
+      card.classList.add('card');
+      card.dataset.symbol = symbol;
+      card.dataset.index = index;
+
+      const cardInner = document.createElement('div');
+      cardInner.classList.add('card-inner');
+
+      const front = document.createElement('div');
+      front.classList.add('card-front');
+      front.textContent = symbol;
+
+      const back = document.createElement('div');
+      back.classList.add('card-back');
+      back.textContent = '❓';
+
+      cardInner.appendChild(front);
+      cardInner.appendChild(back);
+      card.appendChild(cardInner);
+
+      card.addEventListener('click', onCardClick);
+      return card;
+    }
+
+    function startTimer() {
+      secondsElapsed = 0;
+      timerDisplay.textContent = `Time: 0s`;
+      timer = setInterval(() => {
+        secondsElapsed++;
+        timerDisplay.textContent = `Time: ${secondsElapsed}s`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timer);
+    }
+
+    function setupBoard() {
+      board.innerHTML = '';
+      deck = shuffle(deck);
+      matches = 0;
+      firstCard = null;
+      secondCard = null;
+      lockBoard = true; // lock during preview
+      message.textContent = 'Memorize the cards!';
+      timerDisplay.textContent = 'Time: 0s';
+      stopTimer();
+
+      deck.forEach((symbol, index) => {
+        const card = createCard(symbol, index);
+        board.appendChild(card);
+        // Flip all cards face-up initially for preview
+        card.classList.add('flipped');
+      });
+
+      // After 3 seconds, flip all cards back and unlock board for user interaction
+      setTimeout(() => {
+        const cards = document.querySelectorAll('.card');
+        cards.forEach(card => card.classList.remove('flipped'));
+        lockBoard = false;
+        message.textContent = 'Find all matching pairs!';
+        startTimer();
+      }, 5000);
+    }
+
+    function onCardClick(e) {
+      if (lockBoard) return;
+      const clickedCard = e.currentTarget;
+
+      if (clickedCard === firstCard) return;
+
+      clickedCard.classList.add('flipped');
+
+      if (!firstCard) {
+        firstCard = clickedCard;
+        return;
+      }
+
+      secondCard = clickedCard;
+      lockBoard = true;
+
+      checkForMatch();
+    }
+
+    function checkForMatch() {
+      if (firstCard.dataset.symbol === secondCard.dataset.symbol) {
+        matches++;
+        resetTurn();
+
+        if (matches === totalMatches) {
+          message.textContent = `You won! 🎉 Time: ${secondsElapsed}s`;
+          stopTimer();
+        }
+      } else {
+        setTimeout(() => {
+          firstCard.classList.remove('flipped');
+          secondCard.classList.remove('flipped');
+          resetTurn();
+        }, 1100);
+      }
+    }
+
+    function resetTurn() {
+      [firstCard, secondCard] = [null, null];
+      lockBoard = false;
+    }
+
+    restartBtn.addEventListener('click', setupBoard);
+
+    setupBoard();
+
+
+    // Animated bubbles background
+
+    function createBubble() {
+      const bubble = document.createElement('div');
+      bubble.classList.add('bubble');
+
+      const size = Math.random() * 60 + 20; // 20px to 80px bubbles
+      bubble.style.width = `${size}px`;
+      bubble.style.height = `${size}px`;
+      bubble.style.left = `${Math.random() * 100}vw`;
+
+      // Random pastel colors
+      const colors = ['#00ffc8', '#1de9b6', '#00bcd4', '#82e9de', '#a0fff9'];
+      bubble.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+
+      // Animation duration between 8 to 15 seconds
+      bubble.style.animationDuration = `${8 + Math.random() * 7}s`;
+
+      document.getElementById('background-bubbles').appendChild(bubble);
+
+      // Remove bubble after animation
+      setTimeout(() => {
+        bubble.remove();
+      }, (parseFloat(bubble.style.animationDuration) * 1000));
+    }
+
+    setInterval(createBubble, 500);
+
+    for(let i = 0; i < 10; i++) {
+      setTimeout(createBubble, i * 300);
+    }
+  </script>
+</body>
+</html>

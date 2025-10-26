@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Tic Tac Toe - Neon Edition</title>
+<style>
+  body {
+    background: radial-gradient(circle at center, #0f2027, #203a43, #2c5364);
+    font-family: 'Poppins', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    color: #fff;
+    margin: 0;
+  }
+
+  h1 {
+    font-size: 2.5em;
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px #00f2ff;
+    margin-bottom: 20px;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(3, 120px);
+    grid-template-rows: repeat(3, 120px);
+    gap: 10px;
+    perspective: 800px;
+  }
+
+  .cell {
+    background: rgba(0, 0, 0, 0.3);
+    border: 2px solid #00f2ff;
+    box-shadow: 0 0 15px #00f2ff;
+    font-size: 2.5em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #00f2ff;
+    transition: all 0.3s ease;
+    border-radius: 10px;
+    user-select: none;
+  }
+
+  .cell:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 25px #00f2ff;
+  }
+
+  .cell.x {
+    color: #ff2ec8;
+    text-shadow: 0 0 15px #ff2ec8;
+  }
+
+  .cell.o {
+    color: #00f2ff;
+    text-shadow: 0 0 15px #00f2ff;
+  }
+
+  .status {
+    margin-top: 20px;
+    font-size: 1.3em;
+    text-shadow: 0 0 10px #fff;
+  }
+
+  .restart {
+    margin-top: 25px;
+    padding: 10px 25px;
+    border: none;
+    background: linear-gradient(90deg, #00f2ff, #ff2ec8);
+    color: #fff;
+    border-radius: 25px;
+    font-size: 1em;
+    cursor: pointer;
+    box-shadow: 0 0 15px #00f2ff;
+    transition: 0.3s ease;
+  }
+
+  .restart:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 25px #ff2ec8;
+  }
+
+  footer {
+    position: absolute;
+    bottom: 15px;
+    font-size: 0.8em;
+    color: #aaa;
+  }
+</style>
+</head>
+<body>
+  <h1>✨ Tic Tac Toe ✨</h1>
+  <div class="board" id="board">
+    <div class="cell" data-index="0"></div>
+    <div class="cell" data-index="1"></div>
+    <div class="cell" data-index="2"></div>
+    <div class="cell" data-index="3"></div>
+    <div class="cell" data-index="4"></div>
+    <div class="cell" data-index="5"></div>
+    <div class="cell" data-index="6"></div>
+    <div class="cell" data-index="7"></div>
+    <div class="cell" data-index="8"></div>
+  </div>
+
+  <div class="status" id="status">Player X's turn</div>
+  <button class="restart" onclick="restartGame()">Restart</button>
+
+  <footer>Made with 💙 by ChatGPT</footer>
+
+<script>
+  const cells = document.querySelectorAll(".cell");
+  const statusText = document.getElementById("status");
+  const board = document.getElementById("board");
+  let currentPlayer = "X";
+  let boardState = ["", "", "", "", "", "", "", "", ""];
+  let isGameActive = true;
+
+  const winPatterns = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+  ];
+
+  cells.forEach(cell => {
+    cell.addEventListener("click", () => handleCellClick(cell));
+  });
+
+  function handleCellClick(cell) {
+    const index = cell.dataset.index;
+
+    if (boardState[index] !== "" || !isGameActive) return;
+
+    boardState[index] = currentPlayer;
+    cell.textContent = currentPlayer;
+    cell.classList.add(currentPlayer.toLowerCase());
+
+    if (checkWinner()) {
+      statusText.textContent = `🎉 Player ${currentPlayer} Wins! 🎉`;
+      highlightWinner();
+      isGameActive = false;
+      return;
+    }
+
+    if (!boardState.includes("")) {
+      statusText.textContent = "🤝 It's a Draw!";
+      isGameActive = false;
+      return;
+    }
+
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    statusText.textContent = `Player ${currentPlayer}'s turn`;
+  }
+
+  function checkWinner() {
+    return winPatterns.some(pattern => {
+      const [a, b, c] = pattern;
+      return (
+        boardState[a] &&
+        boardState[a] === boardState[b] &&
+        boardState[a] === boardState[c]
+      );
+    });
+  }
+
+  function highlightWinner() {
+    winPatterns.forEach(pattern => {
+      const [a, b, c] = pattern;
+      if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+        [a,b,c].forEach(i => {
+          cells[i].style.boxShadow = "0 0 25px #00ff99";
+          cells[i].style.transform = "scale(1.15)";
+        });
+      }
+    });
+  }
+
+  function restartGame() {
+    boardState = ["", "", "", "", "", "", "", "", ""];
+    isGameActive = true;
+    currentPlayer = "X";
+    statusText.textContent = "Player X's turn";
+    cells.forEach(cell => {
+      cell.textContent = "";
+      cell.classList.remove("x", "o");
+      cell.style.boxShadow = "0 0 15px #00f2ff";
+      cell.style.transform = "scale(1)";
+    });
+  }
+</script>
+</body>
+</html>
